@@ -21,6 +21,16 @@ jobs:
       - name: Clone official OpenAI Codex
         run: git clone --depth 1 https://github.com/openai/codex.git upstream
 
+      - name: Enable vendored OpenSSL for Android
+        shell: bash
+        run: |
+          cat >> upstream/codex-rs/core/Cargo.toml <<'EOF'
+
+          # Build OpenSSL from source for Android.
+          [target.'cfg(target_os = "android")'.dependencies]
+          openssl-sys = { workspace = true, features = ["vendored"] }
+          EOF
+
       - name: Install Rust and Android target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -46,7 +56,7 @@ jobs:
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang" --version
 
       - name: Build Codex CLI
-        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi --features openssl-sys/vendored
+        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi
 
       - name: Upload ARMv7 executable
         uses: actions/upload-artifact@v4
