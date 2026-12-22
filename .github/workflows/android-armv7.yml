@@ -71,6 +71,60 @@ jobs:
           cargo --version
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang" --version
 
+      - name: Patch MXC for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MANIFEST="upstream/codex-rs/Cargo.toml"
+
+          echo "Fetching locked Rust dependencies..."
+          cargo fetch \
+            --locked \
+            --manifest-path "$MANIFEST" \
+            --target armv7-linux-androideabi
+
+          MXC_MOD=$(find "$HOME/.cargo/git/checkouts" \
+            -path '*/src/mxc-sdk/src/core/mxc_engine/mod.rs' \
+            -print -quit)
+
+          if [ -z "$MXC_MOD" ]; then
+            echo "ERROR: MXC mxc_engine/mod.rs not found"
+            exit 1
+          fi
+
+          echo "Patching: $MXC_MOD"
+
+          python3 - "$MXC_MOD" <<'PY'
+          import pathlib
+          import sys
+
+          path = pathlib.Path(sys.argv[1])
+          source = path.read_text()
+
+          old = '#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]'
+          new = '''#[cfg(any(
+              target_os = "windows",
+              target_os = "linux",
+              target_os = "macos",
+              target_os = "android"
+          ))]'''
+
+          count = source.count(old)
+
+          if count != 2:
+              raise SystemExit(
+                  f"ERROR: Expected 2 matching cfg declarations, found {count}"
+              )
+
+          path.write_text(source.replace(old, new))
+
+          print(f"Successfully patched {count} declarations.")
+          PY
+
+          grep -n -A6 'mod run;' "$MXC_MOD"
+          grep -n -A6 'pub use run::' "$MXC_MOD"
+
       - name: Build Codex CLI
         shell: bash
         run: |
