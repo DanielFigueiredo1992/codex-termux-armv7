@@ -1,4 +1,3 @@
-
 name: Build Codex for Android ARMv7
 
 on:
@@ -47,7 +46,7 @@ jobs:
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang" --version
 
       - name: Build Codex CLI
-        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi
+        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi --features openssl-sys/vendored
 
       - name: Upload ARMv7 executable
         uses: actions/upload-artifact@v4
