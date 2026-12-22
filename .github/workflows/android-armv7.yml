@@ -1,0 +1,58 @@
+
+name: Build Codex for Android ARMv7
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/android-armv7.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v4
+
+      - name: Clone official OpenAI Codex
+        run: git clone --depth 1 https://github.com/openai/codex.git upstream
+
+      - name: Install Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Configure Android ARMv7 linker
+        shell: bash
+        run: |
+          TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER=$TOOLCHAIN/armv7a-linux-androideabi24-clang" >> "$GITHUB_ENV"
+          echo "CC_armv7_linux_androideabi=$TOOLCHAIN/armv7a-linux-androideabi24-clang" >> "$GITHUB_ENV"
+          echo "AR_armv7_linux_androideabi=$TOOLCHAIN/llvm-ar" >> "$GITHUB_ENV"
+
+      - name: Show toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang" --version
+
+      - name: Build Codex CLI
+        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi
+
+      - name: Upload ARMv7 executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-android-armv7
+          path: upstream/codex-rs/target/armv7-linux-androideabi/release/codex
+          if-no-files-found: error
+          retention-days: 14
