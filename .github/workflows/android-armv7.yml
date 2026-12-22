@@ -59,18 +59,28 @@ jobs:
           ln -sf "$TOOLCHAIN/llvm-ar" "$TOOLCHAIN/arm-linux-androideabi-ar"
 
           export PATH="$TOOLCHAIN:$PATH"
+          echo "$TOOLCHAIN" >> "$GITHUB_PATH"
 
           command -v arm-linux-androideabi-ranlib
           arm-linux-androideabi-ranlib --version
 
       - name: Show toolchain versions
+        shell: bash
         run: |
           rustc --version
           cargo --version
           "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi24-clang" --version
 
       - name: Build Codex CLI
-        run: cargo build --locked --release --manifest-path upstream/codex-rs/Cargo.toml -p codex-cli --bin codex --target armv7-linux-androideabi
+        shell: bash
+        run: |
+          cargo build \
+            --locked \
+            --release \
+            --manifest-path upstream/codex-rs/Cargo.toml \
+            -p codex-cli \
+            --bin codex \
+            --target armv7-linux-androideabi
 
       - name: Upload ARMv7 executable
         uses: actions/upload-artifact@v4
